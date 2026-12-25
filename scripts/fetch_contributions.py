@@ -29,12 +29,11 @@ if token:
     query($login: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $login) {
         repositories(privacy: PUBLIC, ownerAffiliations: OWNER) { totalCount }
-        allrepos: repositories(first: 30, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { nameWithOwner isPrivate isFork pushedAt } }
         pinnedItems(first: 6, types: REPOSITORY) { nodes { ... on Repository { FIELDS } } }
         recent: repositories(first: 20, privacy: PUBLIC, ownerAffiliations: OWNER, isFork: false,
                              orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { FIELDS } }
         contributionsCollection(from: $from, to: $to) {
-          restrictedContributionsCount contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
+          contributionCalendar { weeks { contributionDays { date contributionCount } } }
         }
       }
     }""".replace("FIELDS", FIELDS)
@@ -56,7 +55,6 @@ if token:
     weeks = user["contributionsCollection"]["contributionCalendar"]["weeks"]
     days = [{"date": d["date"], "count": d["contributionCount"]} for w in weeks for d in w["contributionDays"]]
     repos = user["repositories"]["totalCount"]
-    print("DEBUG", user["contributionsCollection"]["restrictedContributionsCount"], user["contributionsCollection"]["contributionCalendar"]["totalContributions"], [(n["nameWithOwner"], n["isPrivate"], n["isFork"], n["pushedAt"]) for n in user["allrepos"]["nodes"][:8]])
     projects = pick_projects(user["pinnedItems"]["nodes"], user["recent"]["nodes"])
 else:
     # Fallback for local execution without GITHUB_TOKEN: fetch public calendar & repos
